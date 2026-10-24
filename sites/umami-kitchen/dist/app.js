@@ -12,7 +12,7 @@ const state = {
 	editingOriginalId: ""
 };
 
-const elements = Object.fromEntries([...document.querySelectorAll("[id]")].map(element => [element.id, element]));
+const elements = Object.fromEntries([...document.querySelectorAll("[id]")].map(element => [element.getAttribute("id"), element]));
 
 function apiHeaders(write = false) {
 	const headers = { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
@@ -200,10 +200,10 @@ function fillForm(recipe = {}) {
 	updatePreview();
 }
 
-function openRecipeEditor(recipe) {
-	state.editingOriginalId = recipe?.id || "";
+function openRecipeEditor(recipe, recipeExists = Boolean(recipe)) {
+	state.editingOriginalId = recipeExists ? recipe.id : "";
 	elements.recipeDialogTitle.textContent = recipe ? `Edit ${recipe.name}` : "New recipe";
-	elements.deleteRecipeButton.classList.toggle("hidden", !recipe);
+	elements.deleteRecipeButton.classList.toggle("hidden", !recipeExists);
 	fillForm(recipe || {});
 	elements.recipeDialog.showModal();
 }
@@ -216,7 +216,7 @@ function openGeneratedRecipe(item) {
 		description: `${id} for Haiku.`, repo: `${OWNER}/${PANTRY}`,
 		release_tag_pattern: `^v[0-9].*-${id}$`, asset_pattern: `^${assetBase}-.*-{arch}\\.hpkg$`,
 		package_name: assetBase, channel: item.release.prerelease ? "prerelease" : "stable"
-	});
+	}, false);
 }
 
 function encodeBase64(value) {
