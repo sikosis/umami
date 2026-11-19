@@ -1,118 +1,97 @@
 # umami
 
-`umami` is a small C++17 command-line package installer for Haiku. It will install, update and remove applications published as `.hpkg` release assets from a user-controlled catalog. Haiku's own `pkgman` remains responsible for package activation, dependency resolution and removal.
+`umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.12**. It can refresh and list the shared cookbook, generate and publish reviewable recipe proposals, resolve architecture-specific packages from individual repositories or the shared Pantry, verify package metadata, install or update packages through `pkgman`, remove tracked packages, and persist installed state atomically.
+The project is currently at **v0.13**. This release begins the migration away from Umami's parallel Cookbook installer. Existing catalogue commands remain available for compatibility, while the new `repo` commands are the primary workflow.
 
-## Build
+## Why the pivot?
 
-On Haiku with a C++17 compiler:
+Haiku already provides package discovery, installation, dependency resolution, updates and removal. A repository publisher is the missing piece: once Umami produces `repo.info`, the binary `repo` index, `repo.sha256` and the `packages/` directory, users add one URL and use HaikuDepot normally.
+
+An application does not need public source code or its own GitHub repository. A valid HPKG is enough.
+
+## Build and test
+
+Build and test on Haiku with a C++17 compiler:
 
 ```sh
 make
-```
-
-The executable is written to `build/umami`.
-
-## Test
-
-```sh
 make test
 ```
 
-## Usage
+The executable is written to `build/umami`. Repository generation must not be run on macOS; it depends on Haiku's `package`, `package_repo`, `getarch` and `sha256sum` tools.
+
+## Create a repository
+
+Choose the directory which will become the hosted `current/` directory:
+
+```sh
+./build/umami repo init \
+    ~/umami-repository/x86_64/current \
+    https://packages.example.com/umami/r1beta6/x86_64/current \
+    tag:sikosis.com,2026:repositories/umami/r1beta6/x86_64
+```
+
+This creates:
 
 ```text
-umami [common options] <command> [arguments]
+current/
+├── repo.info
+└── packages/
 ```
 
-Run `umami --help` for the available and planned command list. Commands which are not implemented yet fail explicitly rather than changing the system.
-
-At startup, `umami` creates these directories when needed:
-
-- `~/config/settings/umami`
-- `~/config/cache/umami`
-- `~/config/settings/umami/recipes`
-
-See `DESIGN.md` for the full architecture and staged roadmap.
-
-## Catalog
-
-Download the latest generated catalogue from the shared [umami cookbook](https://github.com/sikosis/umami-cookbook):
+Review `repo.info`, then add packages:
 
 ```sh
-./build/umami refresh
-./build/umami list
+./build/umami repo add ~/umami-repository/x86_64/current getback-1.0.0-1-x86_64.hpkg
+./build/umami repo add ~/umami-repository/x86_64/current fatcat-0.17-1-x86_64.hpkg
 ```
 
-The download is validated before it atomically replaces the local catalogue, so an interrupted download or malformed update leaves the existing catalogue intact.
+Umami reads the embedded HPKG metadata, checks the architecture and requires canonical package filenames. Existing packages are never silently replaced.
 
-`list` prints the catalogue source before its application table:
+Generate and verify the repository:
+
+```sh
+./build/umami repo build ~/umami-repository/x86_64/current
+./build/umami repo check ~/umami-repository/x86_64/current
+```
+
+The complete result is:
 
 ```text
-Catalog: https://raw.githubusercontent.com/sikosis/umami-cookbook/main/catalog.json
+current/
+├── repo.info
+├── repo
+├── repo.sha256
+└── packages/
+    ├── fatcat-0.17-1-x86_64.hpkg
+    └── getback-1.0.0-1-x86_64.hpkg
 ```
 
-Alternatively, provide a catalog path explicitly:
+Upload that directory without changing the layout. On Haiku, add its base URL in **Repositories**, or use:
 
 ```sh
-umami --catalog /path/to/catalog.json list
-umami --catalog /path/to/catalog.json info hum
+pkgman add-repo https://packages.example.com/umami/r1beta6/x86_64/current
 ```
 
-The version 1 reader rejects malformed JSON, missing required fields, duplicate IDs, unsupported providers and unsupported channels. The installed-state file is optional until umami records its first successful installation.
+HaikuDepot will then use the native repository.
 
-The repository's `catalog.example.json` is a bundled fallback copy. The cookbook contains the Haiku applications and terminal tools published by [sikosis](https://github.com/sikosis). Add, edit or delete an individual file under the cookbook's `recipes/` directory; its workflow validates the recipes and automatically regenerates `catalog.json` after the change reaches `main`. Catalogue membership prepares a project for release lookup but does not guarantee that an installable package has been published.
-
-## Cookbook recipes
-
-Generate a proposal from public GitHub repository metadata:
-
-```sh
-./build/umami recipe add owner/repository
-```
-
-Umami writes the proposal to `~/config/settings/umami/recipes/<id>.json`, prints the complete JSON for review and asks whether to commit it immediately. Declining leaves the proposal available for editing. Publish it later with:
-
-```sh
-./build/umami recipe publish <id>
-```
-
-Publishing asks for a fine-grained GitHub token with **Contents: read and write** access to `sikosis/umami-cookbook`. Input is hidden; the token is passed through a temporary mode-0600 authentication file which is removed after the request during normal operation. It can instead be supplied for non-interactive use as `UMAMI_GITHUB_TOKEN`. The generated asset pattern and package name are informed defaults and should be checked before publishing.
-
-## Pantry packages
-
-The [umami Pantry](https://github.com/sikosis/umami-pantry) stores published `.hpkg` files for products whose source is not hosted online. The cookbook continues to store only their recipes and generated catalogue metadata.
-
-Use one GitHub release per product version. Namespace its tag as `v<version>-<id>` and attach the package plus its optional checksum, for example:
+## Commands
 
 ```text
-Tag: v1.0-getback
-getback-1.0.0-1-x86_64.hpkg
-getback-1.0.0-1-x86_64.hpkg.sha256
+umami repo init <directory> <base-url> <identifier>
+umami repo add <directory> <package.hpkg>
+umami repo remove <directory> <filename.hpkg>
+umami repo build <directory>
+umami repo check <directory>
 ```
 
-The matching recipe points to `sikosis/umami-pantry` and selects only that product's releases:
+Use `-v` to print each external command.
 
-```json
-"repo": "sikosis/umami-pantry",
-"release_tag_pattern": "^v[0-9].*-getback$",
-"asset_pattern": "^getback-.*-{arch}\\.hpkg$"
-```
+The earlier `list`, `info`, `install`, `remove`, `update`, `refresh` and `recipe` commands are retained temporarily as legacy catalogue commands. New publication work should use the native repository workflow.
 
-`release_tag_pattern` is optional. Recipes without it retain the normal one-repository-per-product behaviour.
+## Umami Kitchen
 
-## Package operations
+The dashboard under `sites/umami-kitchen` audits Pantry HPKG assets against the published native repository. It reports packages waiting to be imported, the health of the three repository control files, and the URL users should add to Haiku.
 
-On Haiku, start with the currently packaged application:
-
-```sh
-./build/umami info fatcat
-./build/umami install fatcat
-./build/umami update fatcat
-./build/umami remove fatcat
-```
-
-Use `-y` to skip umami's confirmation prompt. Installation downloads the matching GitHub release asset into `~/config/cache/umami`, checks its name and architecture with `package list -i`, records its SHA-256 checksum, and then invokes `pkgman install -H` for a home-directory installation. State is written only after `pkgman` succeeds and the installed package can be queried.
-
-Package operations must be built and tested on Haiku. In particular, confirm the installed package location and that installing a newer local package cleanly replaces its older version before treating bulk `update` as production-ready.
+See [DESIGN.md](DESIGN.md) for the repository format, migration strategy and verification rules.

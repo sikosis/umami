@@ -6,6 +6,7 @@
 #include "Paths.h"
 #include "ProcessRunner.h"
 #include "RecipeManager.h"
+#include "RepositoryPublisher.h"
 #include "Version.h"
 
 #include <algorithm>
@@ -36,6 +37,13 @@ void PrintUsage(std::ostream& output) {
 		<< "Usage: umami [common options] <command> [arguments]\n"
 		<< "\n"
 		<< "Commands:\n"
+		<< "  repo init <dir> <url> <identifier>  Create a native Haiku repository\n"
+		<< "  repo add <dir> <package.hpkg>       Validate and add a package\n"
+		<< "  repo remove <dir> <filename.hpkg>   Remove a package from the shelf\n"
+		<< "  repo build <dir>                    Generate repo and repo.sha256\n"
+		<< "  repo check <dir>                    Validate a publishable repository\n"
+		<< "\n"
+		<< "Legacy catalogue commands:\n"
 		<< "  list [--installed]       List catalog applications\n"
 		<< "  info <id>                Show application details\n"
 		<< "  install <id>[@tag]       Install an application\n"
@@ -111,7 +119,7 @@ bool ParseCommandLine(int argumentCount, char** arguments, CommandLine& commandL
 bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger, int& exitCode) {
 	if (commandLine.command != "list" && commandLine.command != "info" && commandLine.command != "install"
 		&& commandLine.command != "remove" && commandLine.command != "update" && commandLine.command != "refresh"
-		&& commandLine.command != "recipe") {
+		&& commandLine.command != "recipe" && commandLine.command != "repo") {
 		logger.Error("command '" + commandLine.command + "' is not implemented in v" + umami::kVersion);
 		exitCode = 1;
 		return false;
@@ -151,6 +159,21 @@ bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger
 		logger.Error("usage: umami recipe add <owner/repository> | recipe publish <id>");
 		exitCode = 1;
 		return false;
+	}
+	if (commandLine.command == "repo") {
+		bool valid = false;
+		if (!commandLine.operands.empty()) {
+			const std::string& action = commandLine.operands.front();
+			valid = (action == "init" && commandLine.operands.size() == 4)
+				|| (action == "add" && commandLine.operands.size() == 3)
+				|| (action == "remove" && commandLine.operands.size() == 3)
+				|| ((action == "build" || action == "check") && commandLine.operands.size() == 2);
+		}
+		if (!valid) {
+			logger.Error("usage: umami repo init <directory> <base-url> <identifier> | repo add <directory> <package.hpkg> | repo remove <directory> <filename.hpkg> | repo build <directory> | repo check <directory>");
+			exitCode = 1;
+			return false;
+		}
 	}
 	if (commandLine.command != "list" && commandLine.installedOnly) {
 		logger.Error("--installed can only be used with list");
@@ -414,6 +437,66 @@ int ShowApplicationInfo(const umami::Catalog& catalog, const umami::InstalledSta
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+int RunRepositoryCommand(const CommandLine& commandLine, const umami::Logger& logger) {
+	const std::string& action = commandLine.operands[0];
+	const std::filesystem::path directory = commandLine.operands[1];
+	umami::ProcessRunner runner;
+	std::string error;
+	if (action == "init") {
+		std::string architecture;
+		if (!umami::DetectArchitecture(runner, logger, architecture, error)) {
+			logger.Error(error);
+			return 4;
+		}
+		if (!umami::InitialiseRepository(directory, commandLine.operands[2], commandLine.operands[3],
+			architecture, error)) {
+			logger.Error(error);
+			return 2;
+		}
+		std::cout << "Native Haiku repository initialised at " << directory << "\n"
+			<< "Architecture: " << architecture << "\n"
+			<< "Add packages with: umami repo add " << directory << " <package.hpkg>\n";
+		return 0;
+	}
+	if (action == "add") {
+		umami::PackageDetails details;
+		if (!umami::AddRepositoryPackage(directory, commandLine.operands[2], runner, logger, details, error)) {
+			logger.Error(error);
+			return 4;
+		}
+		std::cout << details.name << " " << details.version << " added to " << directory / "packages" << "\n"
+			<< "Rebuild the index with: umami repo build " << directory << '\n';
+		return 0;
+	}
+	if (action == "remove") {
+		const std::string& filename = commandLine.operands[2];
+		if (!Confirm("Remove " + filename + " from the repository?", commandLine.assumeYes)) {
+			std::cout << "Cancelled\n";
+			return 0;
+		}
+		if (!umami::RemoveRepositoryPackage(directory, filename, error)) {
+			logger.Error(error);
+			return 2;
+		}
+		std::cout << filename << " removed from the repository\n"
+			<< "Rebuild the index with: umami repo build " << directory << '\n';
+		return 0;
+	}
+	umami::RepositoryBuildSummary summary;
+	bool success = action == "build"
+		? umami::BuildRepository(directory, runner, logger, summary, error)
+		: umami::CheckRepository(directory, runner, logger, summary, error);
+	if (!success) {
+		logger.Error(error);
+		return 4;
+	}
+	std::cout << (action == "build" ? "Repository built" : "Repository is publishable") << "\n"
+		<< "Packages: " << summary.packageCount << "\n"
+		<< "Index SHA-256: " << summary.checksum << '\n';
+	return 0;
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
 }
 
 int main(int argumentCount, char** arguments) {
@@ -425,6 +508,8 @@ int main(int argumentCount, char** arguments) {
 	umami::Logger logger(commandLine.verbose);
 	if (!ValidateCommand(commandLine, logger, exitCode))
 		return exitCode;
+	if (commandLine.command == "repo")
+		return RunRepositoryCommand(commandLine, logger);
 
 	umami::AppPaths paths;
 	std::string error;
