@@ -115,11 +115,6 @@ bool ParseCommandLine(int argumentCount, char** arguments, CommandLine& commandL
 		exitCode = 1;
 		return false;
 	}
-	if (commandLine.command == "repo" && !commandLine.operands.empty()
-		&& commandLine.operands.front() == "publish") {
-		commandLine.command = "publish";
-		commandLine.operands.erase(commandLine.operands.begin());
-	}
 	return true;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//

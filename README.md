@@ -2,7 +2,7 @@
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.17**. Use `publish` for Pantry and `repo` for repository management. Earlier catalogue commands remain available for compatibility.
+The project is currently at **v0.18**. Use `publish` for Pantry and `repo` for repository management. Earlier catalogue commands remain available for compatibility.
 
 ## Why the pivot?
 
@@ -119,8 +119,6 @@ umami repo check <directory>
 ```
 
 Use `-v` to print each external command.
-
-`umami repo publish` is also accepted for compatibility.
 
 The earlier `list`, `info`, `install`, `remove`, `update`, `refresh` and `recipe` commands are retained temporarily as legacy catalogue commands. New publication work should use the native repository workflow.
 
