@@ -3,7 +3,7 @@
 
 namespace umami {
 
-constexpr const char* kVersion = "0.16";
+constexpr const char* kVersion = "0.17";
 
 }
 

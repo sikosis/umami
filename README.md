@@ -2,7 +2,7 @@
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.16**. The `repo` commands are the primary workflow. Earlier catalogue commands remain available for compatibility.
+The project is currently at **v0.17**. Use `publish` for Pantry and `repo` for repository management. Earlier catalogue commands remain available for compatibility.
 
 ## Why the pivot?
 
@@ -41,10 +41,10 @@ to reload the package list.
 
 ## Publish a package to Umami Pantry
 
-On Haiku, run `umami repo publish` to pick an HPKG with [Hum](https://github.com/sikosis/hum). If Hum is unavailable, Umami prompts for the path. You can also pass the path directly:
+On Haiku, run `umami publish` to pick an HPKG with [Hum](https://github.com/sikosis/hum). If Hum is unavailable, Umami prompts for the path. You can also pass the path directly:
 
 ```sh
-umami repo publish ~/Downloads/myapp-1.0-1-x86_64.hpkg
+umami publish ~/Downloads/myapp-1.0-1-x86_64.hpkg
 ```
 
 Umami fetches the current Pantry into a temporary checkout, validates the package, builds and checks the repository, then asks before committing and pushing to GitHub. A package with the same embedded name and a different version replaces the previous revision after confirmation. An existing filename is rejected. Use `-y` to approve the final prompt when scripting.
@@ -109,8 +109,8 @@ HaikuDepot will then use the native repository.
 ## Commands
 
 ```text
+umami publish [package.hpkg]
 umami repo enable
-umami repo publish [package.hpkg]
 umami repo init <directory> <base-url> <identifier>
 umami repo add <directory> <package.hpkg>
 umami repo remove <directory> <filename.hpkg>
@@ -119,6 +119,8 @@ umami repo check <directory>
 ```
 
 Use `-v` to print each external command.
+
+`umami repo publish` is also accepted for compatibility.
 
 The earlier `list`, `info`, `install`, `remove`, `update`, `refresh` and `recipe` commands are retained temporarily as legacy catalogue commands. New publication work should use the native repository workflow.
 

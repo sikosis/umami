@@ -41,18 +41,24 @@ make_package() {
 }
 
 make_package 1.0-1 'Haiku Project'
-if "$umami" -y repo publish "$test_root/example-1.0-1-x86_64.hpkg" > "$test_root/log" 2>&1; then
+if "$umami" -y publish "$test_root/example-1.0-1-x86_64.hpkg" > "$test_root/log" 2>&1; then
 	echo 'Publishing a package with the wrong vendor unexpectedly succeeded' >&2
 	exit 1
 fi
 grep -q "has vendor 'Haiku Project'" "$test_root/log"
 
+if "$umami" publish first.hpkg second.hpkg > "$test_root/log" 2>&1; then
+	echo 'Publishing two package arguments unexpectedly succeeded' >&2
+	exit 1
+fi
+grep -Fq 'usage: umami publish [package.hpkg]' "$test_root/log"
+
 make_package 1.0-1 'sikosis'
-printf 'n\n' | "$umami" repo publish "$test_root/example-1.0-1-x86_64.hpkg" > "$test_root/log"
+printf 'n\n' | "$umami" publish "$test_root/example-1.0-1-x86_64.hpkg" > "$test_root/log"
 grep -q 'Cancelled' "$test_root/log"
 test ! -e "$remote/$layout/packages/example-1.0-1-x86_64.hpkg"
 
-"$umami" -y repo publish "$test_root/example-1.0-1-x86_64.hpkg"
+"$umami" -y publish "$test_root/example-1.0-1-x86_64.hpkg"
 test -f "$remote/$layout/packages/example-1.0-1-x86_64.hpkg"
 
 make_package 1.0-2 'Sikosis'
