@@ -84,6 +84,13 @@ bool ValidateRepositoryInfo(const RepositoryInfo& info, std::string& error) {
 
 bool PackageMatchesRepository(const std::filesystem::path& packageFile, const RepositoryInfo& info,
 	const PackageDetails& details, std::string& error) {
+	if (!std::equal(details.vendor.begin(), details.vendor.end(), info.vendor.begin(), info.vendor.end(),
+		[](unsigned char first, unsigned char second) { return std::tolower(first) == std::tolower(second); })) {
+		error = "package '" + packageFile.filename().string() + "' has vendor '"
+			+ details.vendor + "'; this repository requires vendor '" + info.vendor
+			+ "' from repo.info. Rebuild the HPKG with the matching vendor.";
+		return false;
+	}
 	if (details.architecture != info.architecture && details.architecture != "any") {
 		error = "package '" + packageFile.filename().string() + "' targets '" + details.architecture
 			+ "', not repository architecture '" + info.architecture + "'";

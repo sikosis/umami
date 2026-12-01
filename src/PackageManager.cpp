@@ -250,6 +250,8 @@ bool ParsePackageInfo(const std::string& output, PackageDetails& details, std::s
 			details.version = value;
 		else if (key == "architecture")
 			details.architecture = value;
+		else if (key == "vendor")
+			details.vendor = value;
 	}
 	if (details.name.empty() || details.version.empty() || details.architecture.empty()) {
 		error = "package metadata did not report name, version and architecture";

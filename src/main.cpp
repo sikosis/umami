@@ -3,6 +3,7 @@
 #include "InstalledState.h"
 #include "Logger.h"
 #include "PackageManager.h"
+#include "PantryPublisher.h"
 #include "Paths.h"
 #include "ProcessRunner.h"
 #include "RecipeManager.h"
@@ -37,6 +38,7 @@ void PrintUsage(std::ostream& output) {
 		<< "Usage: umami [common options] <command> [arguments]\n"
 		<< "\n"
 		<< "Commands:\n"
+		<< "  repo publish [package.hpkg]         Add or update a package in Umami Pantry\n"
 		<< "  repo init <dir> <url> <identifier>  Create a native Haiku repository\n"
 		<< "  repo add <dir> <package.hpkg>       Validate and add a package\n"
 		<< "  repo remove <dir> <filename.hpkg>   Remove a package from the shelf\n"
@@ -165,12 +167,13 @@ bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger
 		if (!commandLine.operands.empty()) {
 			const std::string& action = commandLine.operands.front();
 			valid = (action == "init" && commandLine.operands.size() == 4)
+				|| (action == "publish" && commandLine.operands.size() <= 2)
 				|| (action == "add" && commandLine.operands.size() == 3)
 				|| (action == "remove" && commandLine.operands.size() == 3)
 				|| ((action == "build" || action == "check") && commandLine.operands.size() == 2);
 		}
 		if (!valid) {
-			logger.Error("usage: umami repo init <directory> <base-url> <identifier> | repo add <directory> <package.hpkg> | repo remove <directory> <filename.hpkg> | repo build <directory> | repo check <directory>");
+			logger.Error("usage: umami repo publish [package.hpkg] | repo init <directory> <base-url> <identifier> | repo add <directory> <package.hpkg> | repo remove <directory> <filename.hpkg> | repo build <directory> | repo check <directory>");
 			exitCode = 1;
 			return false;
 		}
@@ -437,10 +440,51 @@ int ShowApplicationInfo(const umami::Catalog& catalog, const umami::InstalledSta
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+int RunPantryCommand(const CommandLine& commandLine, const umami::ProcessRunner& runner,
+	const umami::Logger& logger) {
+	std::string path;
+	if (commandLine.operands.size() == 2) {
+		path = commandLine.operands[1];
+	} else {
+		if (!isatty(STDIN_FILENO)) {
+			logger.Error("pass an HPKG path when running without a terminal: umami repo publish <package.hpkg>");
+			return 1;
+		}
+		const auto selection = runner.Run({"hum", "file", "--file", "--no-directory",
+			"--header", "Select an HPKG to publish", "."});
+		if (selection.started && selection.exitCode == 1) {
+			std::cout << "Cancelled\n";
+			return 0;
+		}
+		if (selection.started && selection.exitCode == 0 && selection.error.empty()) {
+			path = selection.output;
+			if (!path.empty() && path.back() == '\n')
+				path.pop_back();
+		} else {
+			std::cout << "HPKG path (or Enter to cancel): " << std::flush;
+			if (!std::getline(std::cin, path) || path.empty()) {
+				std::cout << "Cancelled\n";
+				return 0;
+			}
+			if (path.rfind("~/", 0) == 0) {
+				const char* home = std::getenv("HOME");
+				if (home != nullptr && home[0] != '\0')
+					path.replace(0, 1, home);
+			}
+		}
+	}
+	return umami::PublishPantryPackage(path, runner, logger, [&](const std::string& prompt) {
+		return Confirm(prompt, commandLine.assumeYes);
+	});
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
 int RunRepositoryCommand(const CommandLine& commandLine, const umami::Logger& logger) {
 	const std::string& action = commandLine.operands[0];
-	const std::filesystem::path directory = commandLine.operands[1];
 	umami::ProcessRunner runner;
+	if (action == "publish")
+		return RunPantryCommand(commandLine, runner, logger);
+	const std::filesystem::path directory = commandLine.operands[1];
 	std::string error;
 	if (action == "init") {
 		std::string architecture;

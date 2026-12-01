@@ -2,7 +2,7 @@
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.13**. This release begins the migration away from Umami's parallel Cookbook installer. Existing catalogue commands remain available for compatibility, while the new `repo` commands are the primary workflow.
+The project is currently at **v0.14**. The `repo` commands are the primary workflow. Earlier catalogue commands remain available for compatibility.
 
 ## Why the pivot?
 
@@ -20,6 +20,18 @@ make test
 ```
 
 The executable is written to `build/umami`. Repository generation must not be run on macOS; it depends on Haiku's `package`, `package_repo`, `getarch` and `sha256sum` tools.
+
+## Publish a package to Umami Pantry
+
+On Haiku, run `./build/umami repo publish` to pick an HPKG with [Hum](https://github.com/sikosis/hum). If Hum is unavailable, Umami prompts for the path. You can also pass the path directly:
+
+```sh
+./build/umami repo publish ~/Downloads/myapp-1.0-1-x86_64.hpkg
+```
+
+Umami fetches the current Pantry into a temporary checkout, validates the package, builds and checks the repository, then asks before committing and pushing to GitHub. A package with the same embedded name and a different version replaces the previous revision after confirmation. An existing filename is rejected. Use `-y` to approve the final prompt when scripting.
+
+Publishing uses your normal Git identity and GitHub credentials with write access to `sikosis/umami-pantry`. Pantry accepts x86_64 and `any` packages. The embedded vendor must match Pantry's `Sikosis` vendor and the filename must match the embedded name, version and architecture. If Git rejects the push because Pantry changed while you were working, rerun the command to use the updated repository.
 
 ## Create a repository
 
@@ -79,6 +91,7 @@ HaikuDepot will then use the native repository.
 ## Commands
 
 ```text
+umami repo publish [package.hpkg]
 umami repo init <directory> <base-url> <identifier>
 umami repo add <directory> <package.hpkg>
 umami repo remove <directory> <filename.hpkg>

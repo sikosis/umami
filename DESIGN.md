@@ -64,6 +64,10 @@ The identifier is permanent and must be shared by mirrors of the same repository
 
 ## CLI
 
+### Publish to Umami Pantry
+
+`umami repo publish [package.hpkg]` uses Hum's file picker or a terminal prompt when no path is supplied. It clones Pantry's current `main` into a temporary checkout, validates and adds the HPKG, replaces an existing package with the same embedded name when its filename differs, and runs the normal build and check. The final prompt identifies the addition or replacement before Git commits and pushes the repository directory. A regular Git push rejects concurrent changes to the remote branch, and the temporary checkout is discarded when the command finishes.
+
 ### Initialise
 
 ```sh
@@ -78,7 +82,7 @@ Umami asks `getarch` for the target architecture, creates `packages/`, and write
 umami repo add <directory> <package.hpkg>
 ```
 
-Umami uses `package list -i` to read the package name, version and architecture. It requires the canonical filename `<name>-<version>-<architecture>.hpkg`, accepts the repository architecture or `any`, refuses to overwrite an existing package, and copies through a temporary file.
+Umami uses `package list -i` to read the package name, version, architecture and vendor. It requires the canonical filename `<name>-<version>-<architecture>.hpkg`, accepts the repository architecture or `any`, checks that the vendor matches `repo.info`, refuses to overwrite an existing package, and copies through a temporary file.
 
 ### Build the index
 

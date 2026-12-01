@@ -26,6 +26,7 @@ struct PackageDetails {
 	std::string name;
 	std::string version;
 	std::string architecture;
+	std::string vendor;
 };
 
 bool DetectArchitecture(const ProcessRunner& runner, const Logger& logger,

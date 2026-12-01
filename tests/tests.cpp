@@ -248,11 +248,12 @@ void TestReleaseAndPackageParsing() {
 	Check(release.tag == "v2.0-beta1-example", "prerelease pantry release should match the product namespace");
 
 	umami::PackageDetails details;
-	Check(umami::ParsePackageInfo("package-attributes:\n\tname: example\n\tarchitecture: x86_64\n\tversion: 1.2.3-1\n",
+	Check(umami::ParsePackageInfo("package-attributes:\n\tname: example\n\tarchitecture: x86_64\n\tversion: 1.2.3-1\n\tvendor: Haiku Project\n",
 		details, error), "package metadata should be parsed: " + error);
 	Check(details.name == "example", "package name should be parsed");
 	Check(details.version == "1.2.3-1", "package version should be parsed");
 	Check(details.architecture == "x86_64", "package architecture should be parsed");
+	Check(details.vendor == "Haiku Project", "multi-word package vendor should be parsed");
 	Check(!umami::ParsePackageInfo("name: incomplete\n", details, error),
 		"incomplete package metadata should be rejected");
 
