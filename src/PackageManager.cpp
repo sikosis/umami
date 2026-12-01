@@ -1,15 +1,18 @@
 #include "PackageManager.h"
 
-#include "JsonSupport.h"
 #include "Logger.h"
 #include "ProcessRunner.h"
 
 #include <algorithm>
 #include <cctype>
-#include <fstream>
-#include <regex>
 #include <sstream>
 #include <vector>
+
+#if 0 // Cookbook release discovery includes
+#include "JsonSupport.h"
+#include <fstream>
+#include <regex>
+#endif
 
 namespace umami {
 
@@ -26,6 +29,7 @@ std::string Trim(const std::string& value) {
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Cookbook release discovery helpers
 std::string EncodeUrlComponent(const std::string& value) {
 	const char* digits = "0123456789ABCDEF";
 	std::string encoded;
@@ -111,6 +115,7 @@ bool ReadAsset(const JsonValue& value, ReleaseAsset& asset, std::string& error) 
 		&& ReadRequiredString(value, "browser_download_url", asset.downloadUrl, error);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
+#endif
 
 }
 
@@ -179,6 +184,7 @@ bool EnablePantryRepository(const ProcessRunner& runner, const Logger& logger, s
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Cookbook release discovery and download
 bool ParseReleaseFile(const std::filesystem::path& path, const CatalogEntry& entry,
 	const std::string& architecture, bool findPrerelease, ReleaseInfo& release, std::string& error) {
 	error.clear();
@@ -277,6 +283,8 @@ bool DownloadReleaseAsset(const ReleaseAsset& asset, const std::filesystem::path
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#endif
+
 bool ParsePackageInfo(const std::string& output, PackageDetails& details, std::string& error) {
 	details = PackageDetails();
 	std::istringstream lines(output);
@@ -341,6 +349,7 @@ bool ComputeSha256(const std::filesystem::path& packageFile, const ProcessRunner
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Cookbook installed-state tracking
 bool IsPackageInstalled(const std::string& packageName, const ProcessRunner& runner,
 	const Logger& logger, bool& installed, std::string& error) {
 	std::vector<std::string> arguments = {"pkgman", "search", "-i", "-a", packageName};
@@ -359,6 +368,8 @@ bool IsPackageInstalled(const std::string& packageName, const ProcessRunner& run
 	return true;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
+
+#endif
 
 bool RunPackageCommand(const std::vector<std::string>& arguments, const ProcessRunner& runner,
 	const Logger& logger, std::string& output, std::string& error) {

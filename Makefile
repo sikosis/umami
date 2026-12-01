@@ -7,7 +7,9 @@ BINDIR ?= $(PREFIX)/bin
 
 TARGET := build/umami
 TEST_TARGET := build/umami_tests
-COMMON_SOURCES := src/Catalog.cpp src/CatalogRefresh.cpp src/InstalledState.cpp src/JsonSupport.cpp src/Logger.cpp src/PackageManager.cpp src/PantryPublisher.cpp src/Paths.cpp src/ProcessRunner.cpp src/RecipeManager.cpp src/RepositoryPublisher.cpp
+COMMON_SOURCES := src/Logger.cpp src/PackageManager.cpp src/PantryPublisher.cpp src/ProcessRunner.cpp src/RepositoryPublisher.cpp
+# Cookbook sources retained in the checkout during the transition.
+# COMMON_SOURCES += src/Catalog.cpp src/CatalogRefresh.cpp src/InstalledState.cpp src/JsonSupport.cpp src/Paths.cpp src/RecipeManager.cpp
 SOURCES := src/main.cpp $(COMMON_SOURCES)
 OBJECTS := $(SOURCES:src/%.cpp=build/%.o)
 TEST_OBJECTS := build/tests.o $(COMMON_SOURCES:src/%.cpp=build/%.o)

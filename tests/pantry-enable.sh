@@ -18,23 +18,35 @@ printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$*" >> "$UMAMI_TEST_PKG_LOG"' \
 	'fi' > "$test_root/pkgman"
 chmod +x "$test_root/getarch" "$test_root/pkgman"
 
-"$umami" repo enable
+"$umami" repo
 grep -Fx "add-repo $UMAMI_TEST_PANTRY_URL" "$UMAMI_TEST_PKG_LOG"
 
 : > "$UMAMI_TEST_PKG_LOG"
-UMAMI_TEST_MODE=existing "$umami" repo enable
+UMAMI_TEST_MODE=existing "$umami" repo
 test "$(cat "$UMAMI_TEST_PKG_LOG")" = "$(printf 'list-repos\nrefresh -- Umami')"
 
 : > "$UMAMI_TEST_PKG_LOG"
-if UMAMI_TEST_MODE=conflict "$umami" repo enable; then
+if UMAMI_TEST_MODE=conflict "$umami" repo; then
 	echo 'Enabling Pantry over a different repository unexpectedly succeeded' >&2
 	exit 1
 fi
 test "$(cat "$UMAMI_TEST_PKG_LOG")" = list-repos
 
 : > "$UMAMI_TEST_PKG_LOG"
-if UMAMI_TEST_ARCH=x86_gcc2 "$umami" repo enable; then
+if UMAMI_TEST_ARCH=x86_gcc2 "$umami" repo; then
 	echo 'Enabling Pantry on an unsupported architecture unexpectedly succeeded' >&2
 	exit 1
 fi
+test ! -s "$UMAMI_TEST_PKG_LOG"
+
+if "$umami" repo enable > "$test_root/stderr" 2>&1; then
+	echo 'Retired repo enable command unexpectedly succeeded' >&2
+	exit 1
+fi
+grep -Fq 'usage: umami repo' "$test_root/stderr"
+if "$umami" list > "$test_root/stderr" 2>&1; then
+	echo 'Cookbook list command unexpectedly succeeded' >&2
+	exit 1
+fi
+grep -Fq "unknown command 'list'" "$test_root/stderr"
 test ! -s "$UMAMI_TEST_PKG_LOG"

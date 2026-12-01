@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <cctype>
 #include <fstream>
-#include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
@@ -70,7 +69,8 @@ bool ValidateRepositoryInfo(const RepositoryInfo& info, std::string& error) {
 		error = "repository baseurl must use HTTPS";
 		return false;
 	}
-	if (!std::regex_match(info.architecture, std::regex("^[A-Za-z0-9_]+$"))) {
+	if (info.architecture.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
+		!= std::string::npos) {
 		error = "repository architecture contains unsupported characters";
 		return false;
 	}

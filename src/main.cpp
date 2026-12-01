@@ -1,34 +1,39 @@
-#include "Catalog.h"
-#include "CatalogRefresh.h"
-#include "InstalledState.h"
 #include "Logger.h"
 #include "PackageManager.h"
 #include "PantryPublisher.h"
-#include "Paths.h"
 #include "ProcessRunner.h"
-#include "RecipeManager.h"
 #include "RepositoryPublisher.h"
 #include "Version.h"
 
-#include <algorithm>
 #include <cstdlib>
-#include <ctime>
 #include <filesystem>
-#include <iomanip>
 #include <iostream>
-#include <regex>
 #include <string>
-#include <termios.h>
 #include <unistd.h>
 #include <vector>
+
+#if 0 // Cookbook installer includes, kept with the disabled code below.
+#include "Catalog.h"
+#include "CatalogRefresh.h"
+#include "InstalledState.h"
+#include "Paths.h"
+#include "RecipeManager.h"
+#include <algorithm>
+#include <ctime>
+#include <iomanip>
+#include <regex>
+#include <termios.h>
+#endif
 
 namespace {
 
 struct CommandLine {
 	bool verbose = false;
-	bool installedOnly = false;
 	bool assumeYes = false;
+#if 0 // Cookbook options
+	bool installedOnly = false;
 	std::filesystem::path catalog;
+#endif
 	std::string command;
 	std::vector<std::string> operands;
 };
@@ -39,27 +44,15 @@ void PrintUsage(std::ostream& output) {
 		<< "\n"
 		<< "Commands:\n"
 		<< "  publish [package.hpkg]              Add or update a package in Umami Pantry\n"
-		<< "  repo enable                         Add Umami Pantry to Haiku Repositories\n"
+		<< "  repo                                Add or refresh Pantry in Haiku Repositories\n"
 		<< "  repo init <dir> <url> <identifier>  Create a native Haiku repository\n"
 		<< "  repo add <dir> <package.hpkg>       Validate and add a package\n"
 		<< "  repo remove <dir> <filename.hpkg>   Remove a package from the shelf\n"
 		<< "  repo build <dir>                    Generate repo and repo.sha256\n"
 		<< "  repo check <dir>                    Validate a publishable repository\n"
 		<< "\n"
-		<< "Legacy catalogue commands:\n"
-		<< "  list [--installed]       List catalog applications\n"
-		<< "  info <id>                Show application details\n"
-		<< "  install <id>[@tag]       Install an application\n"
-		<< "  remove <id>              Remove an installed application\n"
-		<< "  update [<id>]            Update one or all tracked applications\n"
-		<< "  refresh                  Download the latest cookbook catalog\n"
-		<< "  recipe add <owner/repo>  Generate and review a cookbook recipe\n"
-		<< "  recipe publish <id>      Commit a reviewed recipe to the cookbook\n"
-		<< "  doctor                   Check tools, cache and state (planned)\n"
-		<< "\n"
 		<< "Common options:\n"
 		<< "  -y                       Answer yes to confirmation prompts\n"
-		<< "  --catalog <file>         Use an alternative catalog\n"
 		<< "  -v                       Print diagnostic information\n"
 		<< "  --help                   Show this help\n"
 		<< "  --version                Show the version\n";
@@ -87,6 +80,7 @@ bool ParseCommandLine(int argumentCount, char** arguments, CommandLine& commandL
 			commandLine.assumeYes = true;
 			continue;
 		}
+#if 0 // Cookbook options
 		if (argument == "--catalog") {
 			if (++index >= argumentCount) {
 				std::cerr << "umami: --catalog requires a file path\n";
@@ -100,6 +94,7 @@ bool ParseCommandLine(int argumentCount, char** arguments, CommandLine& commandL
 			commandLine.installedOnly = true;
 			continue;
 		}
+#endif
 		if (!argument.empty() && argument.front() == '-') {
 			std::cerr << "umami: unknown option '" << argument << "'\n";
 			exitCode = 1;
@@ -120,6 +115,7 @@ bool ParseCommandLine(int argumentCount, char** arguments, CommandLine& commandL
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger, int& exitCode) {
+#if 0 // Cookbook command validation
 	if (commandLine.command != "list" && commandLine.command != "info" && commandLine.command != "install"
 		&& commandLine.command != "remove" && commandLine.command != "update" && commandLine.command != "refresh"
 		&& commandLine.command != "recipe" && commandLine.command != "repo"
@@ -164,36 +160,42 @@ bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger
 		exitCode = 1;
 		return false;
 	}
+#else
+	if (commandLine.command != "repo" && commandLine.command != "publish") {
+		logger.Error("unknown command '" + commandLine.command + "'; see umami --help");
+		exitCode = 1;
+		return false;
+	}
+#endif
 	if (commandLine.command == "publish" && commandLine.operands.size() > 1) {
 		logger.Error("usage: umami publish [package.hpkg]");
 		exitCode = 1;
 		return false;
 	}
-	if (commandLine.command == "repo") {
-		bool valid = false;
-		if (!commandLine.operands.empty()) {
-			const std::string& action = commandLine.operands.front();
-			valid = (action == "init" && commandLine.operands.size() == 4)
-				|| (action == "add" && commandLine.operands.size() == 3)
-				|| (action == "remove" && commandLine.operands.size() == 3)
-				|| ((action == "build" || action == "check") && commandLine.operands.size() == 2)
-				|| (action == "enable" && commandLine.operands.size() == 1);
-		}
+	if (commandLine.command == "repo" && !commandLine.operands.empty()) {
+		const std::string& action = commandLine.operands.front();
+		const std::size_t count = commandLine.operands.size();
+		const bool valid = (action == "init" && count == 4)
+			|| ((action == "add" || action == "remove") && count == 3)
+			|| ((action == "build" || action == "check") && count == 2);
 		if (!valid) {
-			logger.Error("usage: umami repo enable | repo init <directory> <base-url> <identifier> | repo add <directory> <package.hpkg> | repo remove <directory> <filename.hpkg> | repo build <directory> | repo check <directory>");
+			logger.Error("usage: umami repo [init|add|remove|build|check]; see umami --help");
 			exitCode = 1;
 			return false;
 		}
 	}
+#if 0 // Cookbook option validation
 	if (commandLine.command != "list" && commandLine.installedOnly) {
 		logger.Error("--installed can only be used with list");
 		exitCode = 1;
 		return false;
 	}
+#endif
 	return true;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Cookbook listing
 int ListApplications(const umami::Catalog& catalog, const umami::InstalledState& state, bool installedOnly,
 	const std::string& catalogSource) {
 	std::cout << "Catalog: " << catalogSource << "\n\n";
@@ -208,6 +210,7 @@ int ListApplications(const umami::Catalog& catalog, const umami::InstalledState&
 	return 0;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
+#endif
 
 bool Confirm(const std::string& prompt, bool assumeYes) {
 	if (assumeYes)
@@ -220,6 +223,7 @@ bool Confirm(const std::string& prompt, bool assumeYes) {
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Cookbook installer and recipe publishing
 bool ReadGitHubToken(std::string& token, std::string& error) {
 	const char* environmentToken = std::getenv("UMAMI_GITHUB_TOKEN");
 	if (environmentToken != nullptr && environmentToken[0] != '\0') {
@@ -447,6 +451,8 @@ int ShowApplicationInfo(const umami::Catalog& catalog, const umami::InstalledSta
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#endif
+
 int RunPantryCommand(const CommandLine& commandLine, const umami::Logger& logger) {
 	umami::ProcessRunner runner;
 	std::string path;
@@ -487,10 +493,9 @@ int RunPantryCommand(const CommandLine& commandLine, const umami::Logger& logger
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 int RunRepositoryCommand(const CommandLine& commandLine, const umami::Logger& logger) {
-	const std::string& action = commandLine.operands[0];
 	umami::ProcessRunner runner;
 	std::string error;
-	if (action == "enable") {
+	if (commandLine.operands.empty()) {
 		if (!umami::EnablePantryRepository(runner, logger, error)) {
 			logger.Error(error);
 			return 4;
@@ -498,6 +503,7 @@ int RunRepositoryCommand(const CommandLine& commandLine, const umami::Logger& lo
 		std::cout << "Umami Pantry is enabled. Open HaikuDepot to browse its apps.\n";
 		return 0;
 	}
+	const std::string& action = commandLine.operands.front();
 	const std::filesystem::path directory = commandLine.operands[1];
 	if (action == "init") {
 		std::string architecture;
@@ -570,6 +576,7 @@ int main(int argumentCount, char** arguments) {
 	if (commandLine.command == "repo")
 		return RunRepositoryCommand(commandLine, logger);
 
+#if 0 // Cookbook command dispatch
 	umami::AppPaths paths;
 	std::string error;
 	if (!umami::AppPaths::FromEnvironment(paths, error) || !paths.EnsureDirectories(error)) {
@@ -700,5 +707,7 @@ int main(int argumentCount, char** arguments) {
 			return result;
 	}
 	return 0;
+#endif
+	return 1;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//

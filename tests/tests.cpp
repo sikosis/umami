@@ -1,11 +1,14 @@
+#include "PackageManager.h"
+#include "ProcessRunner.h"
+#include "RepositoryPublisher.h"
+
+#if 0 // Cookbook test dependencies
 #include "Catalog.h"
 #include "CatalogRefresh.h"
 #include "InstalledState.h"
-#include "PackageManager.h"
 #include "Paths.h"
-#include "ProcessRunner.h"
 #include "RecipeManager.h"
-#include "RepositoryPublisher.h"
+#endif
 
 #include <filesystem>
 #include <fstream>
@@ -60,6 +63,7 @@ void TestProcessFailure() {
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Cookbook tests
 void TestPaths() {
 	std::filesystem::path home = std::filesystem::temp_directory_path()
 		/ ("umami-tests-" + std::to_string(static_cast<long long>(getpid())));
@@ -191,7 +195,7 @@ void TestDownloadedCatalogInstallation() {
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
-void TestReleaseAndPackageParsing() {
+void TestReleaseParsing() {
 	std::filesystem::path directory = std::filesystem::temp_directory_path()
 		/ ("umami-package-tests-" + std::to_string(static_cast<long long>(getpid())));
 	std::error_code status;
@@ -246,16 +250,6 @@ void TestReleaseAndPackageParsing() {
 	Check(umami::ParseReleaseFile(releasePath, entry, "x86_64", true, release, error),
 		"matching prerelease pantry release should be parsed: " + error);
 	Check(release.tag == "v2.0-beta1-example", "prerelease pantry release should match the product namespace");
-
-	umami::PackageDetails details;
-	Check(umami::ParsePackageInfo("package-attributes:\n\tname: example\n\tarchitecture: x86_64\n\tversion: 1.2.3-1\n\tvendor: Haiku Project\n",
-		details, error), "package metadata should be parsed: " + error);
-	Check(details.name == "example", "package name should be parsed");
-	Check(details.version == "1.2.3-1", "package version should be parsed");
-	Check(details.architecture == "x86_64", "package architecture should be parsed");
-	Check(details.vendor == "Haiku Project", "multi-word package vendor should be parsed");
-	Check(!umami::ParsePackageInfo("name: incomplete\n", details, error),
-		"incomplete package metadata should be rejected");
 
 	std::filesystem::remove_all(directory, status);
 	Check(!status, "package test directory should be removable");
@@ -334,6 +328,22 @@ void TestRecipeLoading() {
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#endif
+
+void TestPackageParsing() {
+	umami::PackageDetails details;
+	std::string error;
+	Check(umami::ParsePackageInfo("package-attributes:\n\tname: example\n\tarchitecture: x86_64\n\tversion: 1.2.3-1\n\tvendor: Haiku Project\n",
+		details, error), "package metadata should be parsed: " + error);
+	Check(details.name == "example", "package name should be parsed");
+	Check(details.version == "1.2.3-1", "package version should be parsed");
+	Check(details.architecture == "x86_64", "package architecture should be parsed");
+	Check(details.vendor == "Haiku Project", "multi-word package vendor should be parsed");
+	Check(!umami::ParsePackageInfo("name: incomplete\n", details, error),
+		"incomplete package metadata should be rejected");
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
 void TestRepositoryInitialisation() {
 	std::filesystem::path directory = std::filesystem::temp_directory_path()
 		/ ("umami-repository-tests-" + std::to_string(static_cast<long long>(getpid())));
@@ -368,6 +378,8 @@ void TestRepositoryInitialisation() {
 	std::filesystem::path invalidDirectory = directory / "invalid";
 	Check(!umami::InitialiseRepository(invalidDirectory, "http://packages.example.com/umami", identifier,
 		"x86_64", error), "insecure repository URL should be rejected");
+	Check(!umami::InitialiseRepository(invalidDirectory, baseUrl, identifier, "x86-64", error),
+		"repository architecture with unsupported punctuation should be rejected");
 	std::filesystem::remove_all(directory, status);
 	Check(!status, "repository test directory should be removable");
 }
@@ -382,12 +394,15 @@ int main(int argumentCount, char** arguments) {
 
 	TestProcessOutput();
 	TestProcessFailure();
+#if 0 // Cookbook tests
 	TestPaths();
 	TestCatalogAndState();
 	TestDownloadedCatalogInstallation();
-	TestReleaseAndPackageParsing();
+	TestReleaseParsing();
 	TestStateWriting();
 	TestRecipeLoading();
+#endif
+	TestPackageParsing();
 	TestRepositoryInitialisation();
 	if (sFailures != 0) {
 		std::cerr << sFailures << " test(s) failed\n";

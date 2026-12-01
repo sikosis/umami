@@ -8,7 +8,7 @@ Umami is a C++17 command-line publisher for native Haiku package repositories. I
 
 Users add the published base URL once in the **Repositories** preference. HaikuDepot and `pkgman` then provide discovery, installation, dependency resolution, updates and removal. Umami does not duplicate those package-management responsibilities.
 
-The earlier release-catalogue installer remains available temporarily for compatibility, but it is now a legacy path.
+The earlier release-catalogue installer is disabled. Its source remains in the checkout and is excluded from the build.
 
 ## Goals
 
@@ -66,7 +66,7 @@ The identifier is permanent and must be shared by mirrors of the same repository
 
 ### Enable Umami Pantry
 
-`umami repo enable` registers the x86_64 Pantry URL using Haiku's `pkgman add-repo`.
+`umami repo` registers the x86_64 Pantry URL using Haiku's `pkgman add-repo`.
 If the URL is already registered, it refreshes only the Umami repository. The
 native package manager owns the repository configuration and cache.
 
@@ -142,7 +142,7 @@ The binary repository index remains generated on Haiku. The browser never attemp
 
 ## Legacy catalogue migration
 
-The v1 Cookbook catalogue, recipes and local installed-state tracking remain readable in v0.13 so existing users are not stranded. They are deprecated as an installation path.
+The v1 Cookbook catalogue, recipes and local installed-state tracking were available through v0.18. As of v0.19, their source is retained but the executable uses the native repository workflow.
 
 Migration is package-led:
 
@@ -169,4 +169,4 @@ Recipes may later be retained only as build instructions for projects that do no
 3. Add the URL through Repositories and confirm HaikuDepot install, update and removal.
 4. Automate upload after a successful `repo check`.
 5. Add additional architecture trees only when packages exist for them.
-6. Retire the legacy catalogue installer after a documented transition period.
+6. Remove the archived Cookbook source after the transition.

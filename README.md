@@ -2,7 +2,7 @@
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.18**. Use `publish` for Pantry and `repo` for repository management. Earlier catalogue commands remain available for compatibility.
+The project is currently at **v0.19**. Use `repo` to connect Haiku to Pantry and `publish` to add or update a package.
 
 ## Why the pivot?
 
@@ -34,7 +34,7 @@ This builds Umami and installs it in `~/config/non-packaged/bin`, which Haiku se
 
 ## Add Umami Pantry to Haiku
 
-On x86_64 Haiku, run `umami repo enable` once to register Pantry in Repositories.
+On x86_64 Haiku, run `umami repo` once to register Pantry in Repositories.
 Open HaikuDepot to browse and install apps. Running the command again refreshes
 Pantry. If HaikuDepot is already open, use its **Refresh repositories** command
 to reload the package list.
@@ -110,7 +110,7 @@ HaikuDepot will then use the native repository.
 
 ```text
 umami publish [package.hpkg]
-umami repo enable
+umami repo
 umami repo init <directory> <base-url> <identifier>
 umami repo add <directory> <package.hpkg>
 umami repo remove <directory> <filename.hpkg>
@@ -120,7 +120,7 @@ umami repo check <directory>
 
 Use `-v` to print each external command.
 
-The earlier `list`, `info`, `install`, `remove`, `update`, `refresh` and `recipe` commands are retained temporarily as legacy catalogue commands. New publication work should use the native repository workflow.
+The legacy Cookbook commands are disabled. Their source remains in the checkout. Use HaikuDepot or `pkgman` to browse and manage installed apps.
 
 ## Umami Kitchen
 
