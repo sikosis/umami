@@ -2,6 +2,8 @@ CXX ?= c++
 CPPFLAGS ?= -Isrc
 CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic -Werror -O2
 LDFLAGS ?=
+PREFIX ?= $(HOME)/config/non-packaged
+BINDIR ?= $(PREFIX)/bin
 
 TARGET := build/umami
 TEST_TARGET := build/umami_tests
@@ -10,7 +12,7 @@ SOURCES := src/main.cpp $(COMMON_SOURCES)
 OBJECTS := $(SOURCES:src/%.cpp=build/%.o)
 TEST_OBJECTS := build/tests.o $(COMMON_SOURCES:src/%.cpp=build/%.o)
 
-.PHONY: all clean test
+.PHONY: all clean install test
 
 all: $(TARGET)
 
@@ -24,6 +26,8 @@ build/%.o: src/%.cpp
 	@mkdir -p build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
+build/main.o: src/Version.h
+
 build/tests.o: tests/tests.cpp
 	@mkdir -p build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
@@ -31,6 +35,11 @@ build/tests.o: tests/tests.cpp
 test: $(TARGET) $(TEST_TARGET)
 	./$(TEST_TARGET)
 	sh tests/pantry-publish.sh ./$(TARGET)
+	sh tests/install.sh
+
+install: $(TARGET)
+	install -d "$(DESTDIR)$(BINDIR)"
+	install -m 755 "$(TARGET)" "$(DESTDIR)$(BINDIR)/umami"
 
 clean:
 	rm -rf build

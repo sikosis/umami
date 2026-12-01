@@ -2,7 +2,7 @@
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.14**. The `repo` commands are the primary workflow. Earlier catalogue commands remain available for compatibility.
+The project is currently at **v0.15**. The `repo` commands are the primary workflow. Earlier catalogue commands remain available for compatibility.
 
 ## Why the pivot?
 
@@ -21,12 +21,23 @@ make test
 
 The executable is written to `build/umami`. Repository generation must not be run on macOS; it depends on Haiku's `package`, `package_repo`, `getarch` and `sha256sum` tools.
 
-## Publish a package to Umami Pantry
+## Install on Haiku
 
-On Haiku, run `./build/umami repo publish` to pick an HPKG with [Hum](https://github.com/sikosis/hum). If Hum is unavailable, Umami prompts for the path. You can also pass the path directly:
+From the source directory, run:
 
 ```sh
-./build/umami repo publish ~/Downloads/myapp-1.0-1-x86_64.hpkg
+make install
+umami --version
+```
+
+This builds Umami and installs it in `~/config/non-packaged/bin`, which Haiku searches on its default `PATH`. You can then run `umami` from any directory. Use `PREFIX` or `BINDIR` to override the location, or `DESTDIR` to stage an installation.
+
+## Publish a package to Umami Pantry
+
+On Haiku, run `umami repo publish` to pick an HPKG with [Hum](https://github.com/sikosis/hum). If Hum is unavailable, Umami prompts for the path. You can also pass the path directly:
+
+```sh
+umami repo publish ~/Downloads/myapp-1.0-1-x86_64.hpkg
 ```
 
 Umami fetches the current Pantry into a temporary checkout, validates the package, builds and checks the repository, then asks before committing and pushing to GitHub. A package with the same embedded name and a different version replaces the previous revision after confirmation. An existing filename is rejected. Use `-y` to approve the final prompt when scripting.
