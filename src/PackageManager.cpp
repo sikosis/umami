@@ -136,6 +136,49 @@ bool DetectArchitecture(const ProcessRunner& runner, const Logger& logger,
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+bool EnablePantryRepository(const ProcessRunner& runner, const Logger& logger, std::string& error) {
+	const std::string pantryUrl
+		= "https://raw.githubusercontent.com/sikosis/umami-pantry/main/repository/x86_64/current";
+	std::string architecture;
+	if (!DetectArchitecture(runner, logger, architecture, error))
+		return false;
+	if (architecture != "x86_64") {
+		error = "Umami Pantry currently supports x86_64 Haiku; detected " + architecture;
+		return false;
+	}
+
+	std::string output;
+	if (!RunPackageCommand({"pkgman", "list-repos"}, runner, logger, output, error))
+		return false;
+
+	std::istringstream repositories(output);
+	std::string line;
+	std::string repositoryName;
+	bool nameInUse = false;
+	const std::string urlLabel = "base-url:";
+	const std::string userPrefix = "[User] ";
+	while (std::getline(repositories, line)) {
+		// pkgman indents repository headings with spaces and their fields with tabs.
+		const bool heading = !line.empty() && line.front() == ' ';
+		line = Trim(line);
+		if (heading) {
+			repositoryName = line.compare(0, userPrefix.size(), userPrefix) == 0
+				? line.substr(userPrefix.size()) : line;
+			nameInUse = nameInUse || repositoryName == "Umami";
+		} else if (!repositoryName.empty() && line.compare(0, urlLabel.size(), urlLabel) == 0) {
+			const std::string url = Trim(line.substr(urlLabel.size()));
+			if (url == pantryUrl || url == pantryUrl + "/")
+				return RunPackageCommand({"pkgman", "refresh", "--", repositoryName}, runner, logger, output, error);
+		}
+	}
+	if (nameInUse) {
+		error = "a repository named 'Umami' already uses a different URL; check Haiku Repositories";
+		return false;
+	}
+	return RunPackageCommand({"pkgman", "add-repo", pantryUrl}, runner, logger, output, error);
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
 bool ParseReleaseFile(const std::filesystem::path& path, const CatalogEntry& entry,
 	const std::string& architecture, bool findPrerelease, ReleaseInfo& release, std::string& error) {
 	error.clear();

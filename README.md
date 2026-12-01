@@ -2,7 +2,7 @@
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.15**. The `repo` commands are the primary workflow. Earlier catalogue commands remain available for compatibility.
+The project is currently at **v0.16**. The `repo` commands are the primary workflow. Earlier catalogue commands remain available for compatibility.
 
 ## Why the pivot?
 
@@ -31,6 +31,13 @@ umami --version
 ```
 
 This builds Umami and installs it in `~/config/non-packaged/bin`, which Haiku searches on its default `PATH`. You can then run `umami` from any directory. Use `PREFIX` or `BINDIR` to override the location, or `DESTDIR` to stage an installation.
+
+## Add Umami Pantry to Haiku
+
+On x86_64 Haiku, run `umami repo enable` once to register Pantry in Repositories.
+Open HaikuDepot to browse and install apps. Running the command again refreshes
+Pantry. If HaikuDepot is already open, use its **Refresh repositories** command
+to reload the package list.
 
 ## Publish a package to Umami Pantry
 
@@ -102,6 +109,7 @@ HaikuDepot will then use the native repository.
 ## Commands
 
 ```text
+umami repo enable
 umami repo publish [package.hpkg]
 umami repo init <directory> <base-url> <identifier>
 umami repo add <directory> <package.hpkg>

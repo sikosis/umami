@@ -38,6 +38,7 @@ void PrintUsage(std::ostream& output) {
 		<< "Usage: umami [common options] <command> [arguments]\n"
 		<< "\n"
 		<< "Commands:\n"
+		<< "  repo enable                         Add Umami Pantry to Haiku Repositories\n"
 		<< "  repo publish [package.hpkg]         Add or update a package in Umami Pantry\n"
 		<< "  repo init <dir> <url> <identifier>  Create a native Haiku repository\n"
 		<< "  repo add <dir> <package.hpkg>       Validate and add a package\n"
@@ -170,10 +171,11 @@ bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger
 				|| (action == "publish" && commandLine.operands.size() <= 2)
 				|| (action == "add" && commandLine.operands.size() == 3)
 				|| (action == "remove" && commandLine.operands.size() == 3)
-				|| ((action == "build" || action == "check") && commandLine.operands.size() == 2);
+				|| ((action == "build" || action == "check") && commandLine.operands.size() == 2)
+				|| (action == "enable" && commandLine.operands.size() == 1);
 		}
 		if (!valid) {
-			logger.Error("usage: umami repo publish [package.hpkg] | repo init <directory> <base-url> <identifier> | repo add <directory> <package.hpkg> | repo remove <directory> <filename.hpkg> | repo build <directory> | repo check <directory>");
+			logger.Error("usage: umami repo enable | repo publish [package.hpkg] | repo init <directory> <base-url> <identifier> | repo add <directory> <package.hpkg> | repo remove <directory> <filename.hpkg> | repo build <directory> | repo check <directory>");
 			exitCode = 1;
 			return false;
 		}
@@ -484,8 +486,16 @@ int RunRepositoryCommand(const CommandLine& commandLine, const umami::Logger& lo
 	umami::ProcessRunner runner;
 	if (action == "publish")
 		return RunPantryCommand(commandLine, runner, logger);
-	const std::filesystem::path directory = commandLine.operands[1];
 	std::string error;
+	if (action == "enable") {
+		if (!umami::EnablePantryRepository(runner, logger, error)) {
+			logger.Error(error);
+			return 4;
+		}
+		std::cout << "Umami Pantry is enabled. Open HaikuDepot to browse its apps.\n";
+		return 0;
+	}
+	const std::filesystem::path directory = commandLine.operands[1];
 	if (action == "init") {
 		std::string architecture;
 		if (!umami::DetectArchitecture(runner, logger, architecture, error)) {

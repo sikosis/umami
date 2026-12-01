@@ -64,6 +64,12 @@ The identifier is permanent and must be shared by mirrors of the same repository
 
 ## CLI
 
+### Enable Umami Pantry
+
+`umami repo enable` registers the x86_64 Pantry URL using Haiku's `pkgman add-repo`.
+If the URL is already registered, it refreshes only the Umami repository. The
+native package manager owns the repository configuration and cache.
+
 ### Publish to Umami Pantry
 
 `umami repo publish [package.hpkg]` uses Hum's file picker or a terminal prompt when no path is supplied. It clones Pantry's current `main` into a temporary checkout, validates and adds the HPKG, replaces an existing package with the same embedded name when its filename differs, and runs the normal build and check. The final prompt identifies the addition or replacement before Git commits and pushes the repository directory. A regular Git push rejects concurrent changes to the remote branch, and the temporary checkout is discarded when the command finishes.

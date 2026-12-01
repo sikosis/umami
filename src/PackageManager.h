@@ -31,6 +31,7 @@ struct PackageDetails {
 
 bool DetectArchitecture(const ProcessRunner& runner, const Logger& logger,
 	std::string& architecture, std::string& error);
+bool EnablePantryRepository(const ProcessRunner& runner, const Logger& logger, std::string& error);
 bool ParseReleaseFile(const std::filesystem::path& path, const CatalogEntry& entry,
 	const std::string& architecture, bool findPrerelease, ReleaseInfo& release, std::string& error);
 bool ResolveRelease(const CatalogEntry& entry, const std::string& requestedTag,

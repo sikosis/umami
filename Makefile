@@ -35,6 +35,7 @@ build/tests.o: tests/tests.cpp
 test: $(TARGET) $(TEST_TARGET)
 	./$(TEST_TARGET)
 	sh tests/pantry-publish.sh ./$(TARGET)
+	sh tests/pantry-enable.sh ./$(TARGET)
 	sh tests/install.sh
 
 install: $(TARGET)
