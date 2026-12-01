@@ -33,9 +33,11 @@ struct PackageDetails {
 	std::string vendor;
 };
 
+#if 0 // Standalone repository registration and architecture detection
 bool DetectArchitecture(const ProcessRunner& runner, const Logger& logger,
 	std::string& architecture, std::string& error);
 bool EnablePantryRepository(const ProcessRunner& runner, const Logger& logger, std::string& error);
+#endif
 #if 0 // Cookbook release discovery and download
 bool ParseReleaseFile(const std::filesystem::path& path, const CatalogEntry& entry,
 	const std::string& architecture, bool findPrerelease, ReleaseInfo& release, std::string& error);

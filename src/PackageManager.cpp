@@ -119,6 +119,7 @@ bool ReadAsset(const JsonValue& value, ReleaseAsset& asset, std::string& error) 
 
 }
 
+#if 0 // Standalone repository registration and architecture detection
 bool DetectArchitecture(const ProcessRunner& runner, const Logger& logger,
 	std::string& architecture, std::string& error) {
 	std::vector<std::string> arguments = {"getarch"};
@@ -183,6 +184,8 @@ bool EnablePantryRepository(const ProcessRunner& runner, const Logger& logger, s
 	return RunPackageCommand({"pkgman", "add-repo", pantryUrl}, runner, logger, output, error);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
+
+#endif
 
 #if 0 // Cookbook release discovery and download
 bool ParseReleaseFile(const std::filesystem::path& path, const CatalogEntry& entry,

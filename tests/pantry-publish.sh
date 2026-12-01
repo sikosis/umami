@@ -66,8 +66,8 @@ if "$umami" -y repo publish "$test_root/example-1.0-2-x86_64.hpkg" > "$test_root
 	echo 'Retired repo publish command unexpectedly succeeded' >&2
 	exit 1
 fi
-grep -Fq 'usage: umami repo' "$test_root/log"
-"$umami" -y publish "$test_root/example-1.0-2-x86_64.hpkg"
+grep -Fq "unknown command 'repo'" "$test_root/log"
+"$umami" -y pub "$test_root/example-1.0-2-x86_64.hpkg"
 test -f "$remote/$layout/packages/example-1.0-2-x86_64.hpkg"
 test ! -e "$remote/$layout/packages/example-1.0-1-x86_64.hpkg"
 test -s "$remote/$layout/repo"

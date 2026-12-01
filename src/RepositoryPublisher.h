@@ -28,8 +28,10 @@ struct RepositoryBuildSummary {
 };
 
 bool LoadRepositoryInfo(const std::filesystem::path& path, RepositoryInfo& info, std::string& error);
+#if 0 // Standalone repository initialisation
 bool InitialiseRepository(const std::filesystem::path& directory, const std::string& baseUrl,
 	const std::string& identifier, const std::string& architecture, std::string& error);
+#endif
 bool AddRepositoryPackage(const std::filesystem::path& directory, const std::filesystem::path& packageFile,
 	const ProcessRunner& runner, const Logger& logger, PackageDetails& details, std::string& error);
 bool RemoveRepositoryPackage(const std::filesystem::path& directory, const std::string& packageFilename,

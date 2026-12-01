@@ -344,28 +344,27 @@ void TestPackageParsing() {
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
-void TestRepositoryInitialisation() {
+void TestRepositoryMetadataAndRemoval() {
 	std::filesystem::path directory = std::filesystem::temp_directory_path()
 		/ ("umami-repository-tests-" + std::to_string(static_cast<long long>(getpid())));
 	std::error_code status;
 	std::filesystem::remove_all(directory, status);
+	std::filesystem::create_directories(directory / "packages", status);
+	Check(!status, "repository package directory should be created");
 	std::string error;
 	const std::string baseUrl = "https://packages.example.com/umami/r1beta6/x86_64/current";
 	const std::string identifier = "tag:example.com,2026:repositories/umami/r1beta6/x86_64";
-	Check(umami::InitialiseRepository(directory, baseUrl, identifier, "x86_64", error),
-		"repository should initialise: " + error);
-	Check(std::filesystem::is_directory(directory / "packages"), "repository packages directory should exist");
-	Check(std::filesystem::is_regular_file(directory / "repo.info"), "repo.info should exist");
+	const std::string fields = "name Umami\nvendor Sikosis\nsummary Test\nidentifier " + identifier + '\n';
+	const auto infoPath = directory / "repo.info";
+	Check(WriteText(infoPath, fields + "baseurl " + baseUrl + "\narchitecture x86_64\n"),
+		"repo.info fixture should be written");
 
 	umami::RepositoryInfo info;
-	Check(umami::LoadRepositoryInfo(directory / "repo.info", info, error),
-		"generated repo.info should load: " + error);
-	Check(info.name == "Umami", "repository name should be generated");
+	Check(umami::LoadRepositoryInfo(infoPath, info, error), "repo.info should load: " + error);
+	Check(info.name == "Umami", "repository name should be preserved");
 	Check(info.baseUrl == baseUrl, "repository base URL should be preserved");
 	Check(info.identifier == identifier, "repository identifier should be preserved");
 	Check(info.architecture == "x86_64", "repository architecture should be preserved");
-	Check(!umami::InitialiseRepository(directory, baseUrl, identifier, "x86_64", error),
-		"existing repo.info should not be overwritten");
 	Check(WriteText(directory / "packages" / "example-1.0-1-x86_64.hpkg", "fixture"),
 		"package removal fixture should be written");
 	Check(!umami::RemoveRepositoryPackage(directory, "../outside.hpkg", error),
@@ -375,10 +374,12 @@ void TestRepositoryInitialisation() {
 	Check(!std::filesystem::exists(directory / "packages" / "example-1.0-1-x86_64.hpkg"),
 		"removed package should no longer exist");
 
-	std::filesystem::path invalidDirectory = directory / "invalid";
-	Check(!umami::InitialiseRepository(invalidDirectory, "http://packages.example.com/umami", identifier,
-		"x86_64", error), "insecure repository URL should be rejected");
-	Check(!umami::InitialiseRepository(invalidDirectory, baseUrl, identifier, "x86-64", error),
+	Check(WriteText(infoPath, fields + "baseurl http://packages.example.com/umami\narchitecture x86_64\n"),
+		"insecure repo.info fixture should be written");
+	Check(!umami::LoadRepositoryInfo(infoPath, info, error), "insecure repository URL should be rejected");
+	Check(WriteText(infoPath, fields + "baseurl " + baseUrl + "\narchitecture x86-64\n"),
+		"invalid architecture fixture should be written");
+	Check(!umami::LoadRepositoryInfo(infoPath, info, error),
 		"repository architecture with unsupported punctuation should be rejected");
 	std::filesystem::remove_all(directory, status);
 	Check(!status, "repository test directory should be removable");
@@ -403,7 +404,7 @@ int main(int argumentCount, char** arguments) {
 	TestRecipeLoading();
 #endif
 	TestPackageParsing();
-	TestRepositoryInitialisation();
+	TestRepositoryMetadataAndRemoval();
 	if (sFailures != 0) {
 		std::cerr << sFailures << " test(s) failed\n";
 		return 1;

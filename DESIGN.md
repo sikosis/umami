@@ -60,41 +60,22 @@ identifier tag:sikosis.com,2026:repositories/umami/r1beta6/x86_64
 architecture x86_64
 ```
 
-The identifier is permanent and must be shared by mirrors of the same repository. The base URL must use HTTPS. Umami generates a reviewable starting file and does not overwrite an existing one.
+The identifier is permanent and must be shared by mirrors of the same repository. The base URL must use HTTPS. Umami reads the existing Pantry metadata during publication.
 
 ## CLI
 
-### Enable Umami Pantry
+### Get the Pantry URL
 
-`umami repo` registers the x86_64 Pantry URL using Haiku's `pkgman add-repo`.
-If the URL is already registered, it refreshes only the Umami repository. The
-native package manager owns the repository configuration and cache.
+`umami url` prints the x86_64 Pantry URL for adding in Haiku's Repositories
+preferences. The native package manager owns the configuration and cache.
 
 ### Publish to Umami Pantry
 
-`umami publish [package.hpkg]` uses Hum's file picker or a terminal prompt when no path is supplied. It clones Pantry's current `main` into a temporary checkout, validates and adds the HPKG, replaces an existing package with the same embedded name when its filename differs, and runs the normal build and check. The final prompt identifies the addition or replacement before Git commits and pushes the repository directory. A regular Git push rejects concurrent changes to the remote branch, and the temporary checkout is discarded when the command finishes.
+`umami publish [package.hpkg]` (alias `umami pub`) uses Hum's file picker or a terminal prompt when no path is supplied. It clones Pantry's current `main` into a temporary checkout, validates and adds the HPKG, replaces an existing package with the same embedded name when its filename differs, and rebuilds and verifies the index. The final prompt identifies the addition or replacement before Git commits and pushes the repository directory. A regular Git push rejects concurrent changes to the remote branch, and the temporary checkout is discarded when the command finishes.
 
-### Initialise
-
-```sh
-umami repo init <directory> <base-url> <identifier>
-```
-
-Umami asks `getarch` for the target architecture, creates `packages/`, and writes `repo.info`. The operator may edit the name, vendor, summary and priority before publication.
-
-### Add a package
-
-```sh
-umami repo add <directory> <package.hpkg>
-```
+## Repository operations inside publish
 
 Umami uses `package list -i` to read the package name, version, architecture and vendor. It requires the canonical filename `<name>-<version>-<architecture>.hpkg`, accepts the repository architecture or `any`, checks that the vendor matches `repo.info`, refuses to overwrite an existing package, and copies through a temporary file.
-
-### Build the index
-
-```sh
-umami repo build <directory>
-```
 
 Umami re-inspects every package and then runs:
 
@@ -106,25 +87,14 @@ package_repo list -f <directory>/repo
 
 The checksum is written atomically to `repo.sha256`. The source HPKG files are never modified.
 
-Remove a package by its exact filename with `umami repo remove <directory> <filename.hpkg>`, then rebuild. Removal asks for confirmation unless `-y` is supplied.
-
-### Check before upload
-
-```sh
-umami repo check <directory>
-```
-
-The check verifies `repo.info`, all package metadata and filenames, the repository architecture, the binary index, and its checksum. Upload should occur only after this command succeeds on Haiku.
+When replacing a package, Umami removes the previous file from the temporary checkout before rebuilding. It checks `repo.info`, all package metadata and filenames, the repository architecture, the binary index, and its checksum before offering to push.
 
 ## Publication workflow
 
 1. Build or obtain a trusted HPKG.
-2. Run `umami repo add` on Haiku.
-3. Run `umami repo build`.
-4. Run `umami repo check`.
-5. Upload the complete `current/` directory without changing its relative paths.
-6. Add its HTTPS URL in Repositories or with `pkgman add-repo`.
-7. Refresh HaikuDepot and install normally.
+2. Run `umami publish` on Haiku and confirm the push after validation.
+3. Use `umami url` to get the address for Repositories.
+4. Refresh HaikuDepot and install normally.
 
 Static hosting is deliberately separate from index generation. GitHub Pages, object storage or a conventional web server can serve the result provided the canonical paths are retained and package files are not transformed.
 
@@ -167,6 +137,6 @@ Recipes may later be retained only as build instructions for projects that do no
 1. Verify v0.13 on Haiku with GetBack and a second package.
 2. Publish the first `x86_64/current` tree from the Pantry.
 3. Add the URL through Repositories and confirm HaikuDepot install, update and removal.
-4. Automate upload after a successful `repo check`.
+4. Verify publishing and index validation on Haiku.
 5. Add additional architecture trees only when packages exist for them.
 6. Remove the archived Cookbook source after the transition.

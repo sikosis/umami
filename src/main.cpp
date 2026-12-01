@@ -1,25 +1,25 @@
 #include "Logger.h"
-#include "PackageManager.h"
 #include "PantryPublisher.h"
 #include "ProcessRunner.h"
-#include "RepositoryPublisher.h"
 #include "Version.h"
 
 #include <cstdlib>
-#include <filesystem>
 #include <iostream>
 #include <string>
 #include <unistd.h>
 #include <vector>
 
-#if 0 // Cookbook installer includes, kept with the disabled code below.
+#if 0 // Includes for the disabled Cookbook and repository commands.
 #include "Catalog.h"
 #include "CatalogRefresh.h"
 #include "InstalledState.h"
+#include "PackageManager.h"
 #include "Paths.h"
 #include "RecipeManager.h"
+#include "RepositoryPublisher.h"
 #include <algorithm>
 #include <ctime>
+#include <filesystem>
 #include <iomanip>
 #include <regex>
 #include <termios.h>
@@ -43,13 +43,8 @@ void PrintUsage(std::ostream& output) {
 		<< "Usage: umami [common options] <command> [arguments]\n"
 		<< "\n"
 		<< "Commands:\n"
-		<< "  publish [package.hpkg]              Add or update a package in Umami Pantry\n"
-		<< "  repo                                Add or refresh Pantry in Haiku Repositories\n"
-		<< "  repo init <dir> <url> <identifier>  Create a native Haiku repository\n"
-		<< "  repo add <dir> <package.hpkg>       Validate and add a package\n"
-		<< "  repo remove <dir> <filename.hpkg>   Remove a package from the shelf\n"
-		<< "  repo build <dir>                    Generate repo and repo.sha256\n"
-		<< "  repo check <dir>                    Validate a publishable repository\n"
+		<< "  publish [package.hpkg]  Add or update a Pantry package (alias: pub)\n"
+		<< "  url                     Print the Umami Pantry repository URL\n"
 		<< "\n"
 		<< "Common options:\n"
 		<< "  -y                       Answer yes to confirmation prompts\n"
@@ -110,6 +105,8 @@ bool ParseCommandLine(int argumentCount, char** arguments, CommandLine& commandL
 		exitCode = 1;
 		return false;
 	}
+	if (commandLine.command == "pub")
+		commandLine.command = "publish";
 	return true;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
@@ -161,7 +158,7 @@ bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger
 		return false;
 	}
 #else
-	if (commandLine.command != "repo" && commandLine.command != "publish") {
+	if (commandLine.command != "publish" && commandLine.command != "url") {
 		logger.Error("unknown command '" + commandLine.command + "'; see umami --help");
 		exitCode = 1;
 		return false;
@@ -172,17 +169,10 @@ bool ValidateCommand(const CommandLine& commandLine, const umami::Logger& logger
 		exitCode = 1;
 		return false;
 	}
-	if (commandLine.command == "repo" && !commandLine.operands.empty()) {
-		const std::string& action = commandLine.operands.front();
-		const std::size_t count = commandLine.operands.size();
-		const bool valid = (action == "init" && count == 4)
-			|| ((action == "add" || action == "remove") && count == 3)
-			|| ((action == "build" || action == "check") && count == 2);
-		if (!valid) {
-			logger.Error("usage: umami repo [init|add|remove|build|check]; see umami --help");
-			exitCode = 1;
-			return false;
-		}
+	if (commandLine.command == "url" && !commandLine.operands.empty()) {
+		logger.Error("usage: umami url");
+		exitCode = 1;
+		return false;
 	}
 #if 0 // Cookbook option validation
 	if (commandLine.command != "list" && commandLine.installedOnly) {
@@ -492,6 +482,7 @@ int RunPantryCommand(const CommandLine& commandLine, const umami::Logger& logger
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Standalone repository management commands
 int RunRepositoryCommand(const CommandLine& commandLine, const umami::Logger& logger) {
 	umami::ProcessRunner runner;
 	std::string error;
@@ -559,6 +550,7 @@ int RunRepositoryCommand(const CommandLine& commandLine, const umami::Logger& lo
 	return 0;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
+#endif
 
 }
 
@@ -573,8 +565,10 @@ int main(int argumentCount, char** arguments) {
 		return exitCode;
 	if (commandLine.command == "publish")
 		return RunPantryCommand(commandLine, logger);
-	if (commandLine.command == "repo")
-		return RunRepositoryCommand(commandLine, logger);
+	if (commandLine.command == "url") {
+		std::cout << umami::kPantryRepositoryUrl << '\n';
+		return 0;
+	}
 
 #if 0 // Cookbook command dispatch
 	umami::AppPaths paths;

@@ -206,6 +206,7 @@ bool LoadRepositoryInfo(const std::filesystem::path& path, RepositoryInfo& info,
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
+#if 0 // Standalone repository initialisation
 bool InitialiseRepository(const std::filesystem::path& directory, const std::string& baseUrl,
 	const std::string& identifier, const std::string& architecture, std::string& error) {
 	RepositoryInfo info;
@@ -239,6 +240,8 @@ bool InitialiseRepository(const std::filesystem::path& directory, const std::str
 	return WriteAtomically(infoPath, contents.str(), error);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
+
+#endif
 
 bool AddRepositoryPackage(const std::filesystem::path& directory, const std::filesystem::path& packageFile,
 	const ProcessRunner& runner, const Logger& logger, PackageDetails& details, std::string& error) {
