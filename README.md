@@ -4,7 +4,7 @@
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
 
-The project is currently at **v0.2**. Use `url` to get the Pantry address and `publish` to add or update a package.
+The project is currently at **v0.21**. Use `url` to get the Pantry address and `publish` to add or update a package.
 
 ## Why the pivot?
 
@@ -48,7 +48,7 @@ On Haiku, run `umami publish` or `umami pub` to pick an HPKG with [Hum](https://
 umami publish ~/Downloads/myapp-1.0-1-x86_64.hpkg
 ```
 
-Umami fetches the current Pantry into a temporary checkout, validates the package, builds and checks the repository, then asks before committing and pushing to GitHub. A package with the same embedded name and a different version replaces the previous revision after confirmation. An existing filename is rejected. Use `-y` to approve the final prompt when scripting.
+Umami fetches the current Pantry into a temporary checkout, validates the package, builds and checks the repository, then asks before committing and pushing to GitHub. A package with the same embedded name and a different version replaces the previous revision after confirmation. If that package version and architecture are already present, Umami reports it and leaves Pantry unchanged. Bump the package version or revision to publish a new build. Use `-y` to approve the final prompt when scripting.
 
 Publishing uses your normal Git identity and GitHub credentials with write access to `sikosis/umami-pantry`. Pantry accepts x86_64 and `any` packages. The embedded vendor must match Pantry's `Sikosis` vendor and the filename must match the embedded name, version and architecture. If Git rejects the push because Pantry changed while you were working, rerun the command to use the updated repository.
 

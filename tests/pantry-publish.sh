@@ -61,6 +61,19 @@ test ! -e "$remote/$layout/packages/example-1.0-1-x86_64.hpkg"
 "$umami" -y publish "$test_root/example-1.0-1-x86_64.hpkg"
 test -f "$remote/$layout/packages/example-1.0-1-x86_64.hpkg"
 
+published_commit=$(git -C "$remote" rev-parse HEAD)
+if "$umami" -y publish "$test_root/example-1.0-1-x86_64.hpkg" > "$test_root/log" 2>&1; then
+	echo 'Publishing the same package version unexpectedly succeeded' >&2
+	exit 1
+fi
+grep -Fq 'example 1.0-1 (x86_64) is already in the repository.' "$test_root/log"
+grep -Fq 'bump the package version or revision' "$test_root/log"
+if grep -Fq '/packages/' "$test_root/log"; then
+	echo 'Duplicate package message unexpectedly exposed a package path' >&2
+	exit 1
+fi
+test "$(git -C "$remote" rev-parse HEAD)" = "$published_commit"
+
 make_package 1.0-2 'Sikosis'
 if "$umami" -y repo publish "$test_root/example-1.0-2-x86_64.hpkg" > "$test_root/log" 2>&1; then
 	echo 'Retired repo publish command unexpectedly succeeded' >&2

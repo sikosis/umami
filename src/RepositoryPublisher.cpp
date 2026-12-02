@@ -255,7 +255,8 @@ bool AddRepositoryPackage(const std::filesystem::path& directory, const std::fil
 	std::filesystem::path destination = directory / "packages" / packageFile.filename();
 	std::error_code status;
 	if (std::filesystem::exists(destination, status)) {
-		error = "package already exists at '" + destination.string() + "'";
+		error = details.name + " " + details.version + " (" + details.architecture
+			+ ") is already in the repository. To publish a new build, bump the package version or revision and try again.";
 		return false;
 	}
 	std::filesystem::path temporaryPath = destination;
