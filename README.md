@@ -1,3 +1,5 @@
+<img src="assets/umami-icon-v3.png" alt="Umami icon: an orange parcel with a noodle bowl on its teal label" width="144" height="144">
+
 # umami
 
 `umami` is a native Haiku package-repository publisher. It turns trusted `.hpkg` files into the standard repository layout understood by the Repositories preference, HaikuDepot and `pkgman`.
